@@ -1,0 +1,13 @@
+credenciais.json
+.env
+
+dados_brutos/
+dados_bi/
+dados_tratados/
+dados_processados/
+
+__pycache__/
+*.pyc
+~$*.xlsx
+~$*.csv
+~$*.docx
