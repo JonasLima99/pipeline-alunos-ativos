@@ -100,6 +100,7 @@ tests/            testes automatizados
 tools/            gerador de dados fictícios
 dados_exemplo/    relatórios fictícios de exemplo
 docs/             regras de negócio e decisões
+legado/           versão inicial do script, anterior à refatoração (só como registro)
 ```
 
 ## Próximos passos
