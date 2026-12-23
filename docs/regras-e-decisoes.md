@@ -1,6 +1,6 @@
 # Pipeline de alunos ativos: regras e decisões
 
-Status: em desenvolvimento. As regras R1 a R5, a anonimização e o gerador de dados fictícios já estão implementados e testados. A carga incremental (R6 e R7) e os destinos de dados vêm a seguir.
+Status: em desenvolvimento. As regras R1 a R7, a anonimização, o gerador de dados fictícios, a carga incremental e os destinos CSV e SQL (SQLite) já estão implementados e testados. PostgreSQL, MongoDB e Google Sheets vêm a seguir.
 Última atualização: 2026-12-23
 
 ## 1. Objetivo
@@ -116,7 +116,9 @@ Cada carga pode trazer alunos novos e mudanças de situação. Para cada matríc
 
 A situação da matrícula é calculada com todas as linhas dela (regra R2), então uma disciplina nova no arquivo pode mudar a situação. A comparação é feita depois dessa classificação.
 
-Cada carga declara o bloco que cobre (por exemplo, graduação do período 2026.2). O arquivo pode ser parcial: "ausente" só é marcado dentro do bloco declarado, e fora dele nada é tocado. Um arquivo repetido é reconhecido pelo conteúdo, e não pela data de modificação.
+Cada carga declara o bloco que cobre (por exemplo, graduação do período 2026.2). O arquivo pode ser parcial: "ausente" só é marcado dentro do bloco declarado, e fora dele nada é tocado. Carregar o mesmo arquivo duas vezes não muda nada, porque a comparação é feita pelo conteúdo e não pela data de modificação do arquivo.
+
+Duas proteções evitam acidente: um arquivo sem nenhuma matrícula válida nunca marca ninguém como ausente, e uma carga completa que deixaria mais da metade da base como ausente é barrada, a menos que seja forçada de propósito.
 
 Rodar duas vezes o mesmo arquivo não muda nada: a segunda carga resulta em zero novas e zero alteradas. Cada execução termina com um resumo que mostra a contagem de cada resultado.
 
@@ -155,12 +157,16 @@ Casos difíceis incluídos: aluno em várias disciplinas, pessoa com duas matrí
 | Camada | O que faz | Arquivo |
 |---|---|---|
 | Extrair | Lê o arquivo bruto (CSV ou Excel) | `extrair.py` |
-| Regras | Funções que recebem uma tabela e devolvem outra, sem saber o destino. É onde ficam os testes | `regras.py` |
-| Carregar | Um módulo por destino, todos com a mesma função `salvar(tabela)` | `carregar/` |
+| Regras | Funções que recebem uma tabela e devolvem outra, sem saber o destino. É onde ficam os testes | `regras.py`, `anonimizar.py` |
+| Comparar | Compara a carga com o que já está guardado e monta as linhas a gravar | `incremental.py` |
+| Orquestrar | Encadeia as camadas e produz o resumo da carga | `pipeline.py`, `main.py` |
+| Carregar | Um módulo por destino, todos com as mesmas funções `estado_do_bloco` e `salvar_carga` | `destinos/` |
 
-Tabelas planejadas: `matricula_periodo` (uma linha por matrícula e período, com a situação) e `disciplina_resultado` (uma linha por disciplina, matrícula e período, com o resultado) e `historico_mudancas` (uma linha por mudança detectada, só acrescenta, nunca altera).
+Tabelas: `matricula_periodo` (uma linha por matrícula e período, com a situação, a impressão digital e a marca de presente ou ausente), `historico_mudancas` (uma linha por mudança detectada, só acrescenta, nunca altera), `cargas` (uma linha por execução, com as contagens) e `pendencias` (linhas que não se encaixaram, com o motivo). A tabela `disciplina_resultado` (resultado por disciplina) fica para a etapa 2.
 
-Destinos planejados: CSV, Google Sheets, SQLite e PostgreSQL (via SQLAlchemy) e MongoDB.
+Destinos: CSV e SQL já existem. O destino SQL usa SQLAlchemy, então o mesmo código grava em SQLite e em PostgreSQL, e só muda a URL de conexão. Planejados: MongoDB e Google Sheets.
+
+Cada carga é gravada numa transação só no destino SQL: ou entra inteira, ou nada entra.
 
 Trocar ou somar um destino é escrever um módulo novo, sem tocar nas regras.
 
@@ -193,8 +199,8 @@ Trocar ou somar um destino é escrever um módulo novo, sem tocar nas regras.
 
 1. Documento de regras e decisões. Concluído.
 2. Dados fictícios, regras, anonimização e testes. Concluído.
-3. Carga incremental por bloco, com hash por linha e histórico de mudanças. Em andamento.
-4. Destinos CSV e SQLite.
-5. PostgreSQL e MongoDB.
+3. Carga incremental por bloco, com impressão digital por linha, histórico de mudanças e destinos CSV e SQLite. Concluído.
+4. PostgreSQL (mesmo código SQL, outra URL) e MongoDB.
+5. Google Sheets como destino.
 6. Movimentos entre períodos e painéis por coorte.
 7. Níveis de especialização, mestrado e doutorado.
