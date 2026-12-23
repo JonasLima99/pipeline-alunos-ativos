@@ -8,6 +8,9 @@ dados_processados/
 
 __pycache__/
 *.pyc
+.pytest_cache/
+*.db
+saida/
 ~$*.xlsx
 ~$*.csv
 ~$*.docx
